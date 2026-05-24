@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Login SIRENA</title>
+</head>
+
+<body style="text-align:center; margin-top:100px; font-family:Arial;">
+
+    <h2 id="titulo">🔐 Iniciar Sesión</h2>
+
+    <!-- 🔥 MUESTRA EL ERROR (Si la clave es incorrecta) -->
+    {% if error %}
+        <p style="color:red; font-weight:bold;">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST">
+        <input name="user" id="user" placeholder="Usuario" required><br><br>
+
+        <input type="password" name="pass" id="pass" placeholder="Contraseña" required><br><br>
+
+        <button id="btn" type="submit">Ingresar</button>
+    </form>
+
+    <script>
+        const textos = {
+            es: {titulo:"Iniciar Sesión", user:"Usuario", pass:"Contraseña", btn:"Ingresar"},
+            en: {titulo:"Login", user:"User", pass:"Password", btn:"Enter"},
+            nl: {titulo:"Inloggen", user:"Gebruiker", pass:"Wachtwoord", btn:"Inloggen"}
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // 🔥 Primero intentamos leer lo que manda Flask, si no, el localStorage
+            let lang = "{{ lang }}" || localStorage.getItem("lang") || "es";
+
+            if(!textos[lang]){
+                lang = "es";
+            }
+
+            document.getElementById("titulo").innerText = textos[lang].titulo;
+            document.getElementById("user").placeholder = textos[lang].user;
+            document.getElementById("pass").placeholder = textos[lang].pass;
+            document.getElementById("btn").innerText = textos[lang].btn;
+        })
+    </script>
+
+</body>
+</html>

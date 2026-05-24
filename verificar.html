@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title id="titulo">Verificar</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+    background:#111;
+}
+
+.card{
+    border-radius:15px;
+    background: #222;
+}
+
+.codigo-input{
+    font-size:20px;
+    text-align:center;
+    letter-spacing:5px;
+}
+
+/* Estilo para el botón de WhatsApp manual si falla el auto */
+.btn-whatsapp-manual {
+    background-color: #25d366;
+    color: white;
+    border: none;
+    display: none; /* Se muestra solo si hay link */
+}
+.btn-whatsapp-manual:hover {
+    background-color: #128c7e;
+    color: white;
+}
+</style>
+
+</head>
+
+<body class="text-white">
+
+<div class="container mt-5">
+
+    <!-- 🌍 BOTONES IDIOMA -->
+    <div class="text-end mb-3">
+        <button onclick="cambiarIdioma('es')" class="btn btn-light btn-sm">ES</button>
+        <button onclick="cambiarIdioma('en')" class="btn btn-light btn-sm">EN</button>
+    </div>
+
+    <div class="card p-4" style="max-width:400px; margin:auto;">
+
+        <h3 class="text-center" id="tituloForm">Código de verificación</h3>
+
+        <p class="text-center small" id="info"></p>
+
+        <!-- 🔥 BLOQUE DE ERROR (Añadido para que el usuario sepa si falló el código) -->
+        {% if error %}
+        <div class="alert alert-danger small p-2 text-center">{{ error }}</div>
+        {% endif %}
+
+        <!-- Botón de respaldo por si el navegador bloquea el popup -->
+        <a id="btnManualWA" href="#" target="_blank" class="btn btn-whatsapp-manual w-100 mb-3">
+            Obtener código por WhatsApp
+        </a>
+
+        <form method="post">
+
+            <input name="codigo" id="codigo"
+                   class="form-control mb-3 codigo-input"
+                   maxlength="6"
+                   required
+                   autocomplete="one-time-code">
+
+            <button id="btnVerificar" class="btn btn-success w-100"></button>
+
+        </form>
+
+        <!-- ⏱ CONTADOR -->
+        <p class="text-center mt-3 small" id="timer"></p>
+
+        <!-- 🔁 REENVIAR -->
+        <div class="text-center">
+            <button onclick="reenviar()" id="btnReenviar" class="btn btn-outline-light btn-sm"></button>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+// ==========================
+// 🚀 REDIRECCIÓN AUTOMÁTICA & MANUAL
+// ==========================
+const link = "{{ link_whatsapp }}";
+const btnManual = document.getElementById("btnManualWA");
+
+// Solo redirigimos si el link existe y NO hay un error en pantalla
+// (para no abrir WhatsApp cada vez que se equivoquen de código)
+if(link && link !== "" && link !== "None" && !"{{ error }}"){
+    btnManual.href = link;
+    btnManual.style.display = "block";
+
+    setTimeout(() => {
+        window.open(link, "_blank");
+    }, 1000);
+} else if (link && link !== "" && link !== "None") {
+    // Si hay error, solo dejamos el botón por si quieren volver a pedirlo
+    btnManual.href = link;
+    btnManual.style.display = "block";
+}
+
+// ==========================
+// 🌍 IDIOMA DESDE FLASK
+// ==========================
+let idioma = "{{ lang }}" || "es";
+localStorage.setItem("lang", idioma);
+
+// ==========================
+// 🌍 TEXTOS
+// ==========================
+const textos = {
+    es:{
+        titulo:"Código de verificación",
+        info:"Te enviamos un código por WhatsApp",
+        placeholder:"Ingresa el código",
+        verificar:"Verificar",
+        reenviar:"Reenviar código",
+        tiempo:"Reenviar en",
+        btnWA: "Abrir WhatsApp para el código"
+    },
+    en:{
+        titulo:"Verification code",
+        info:"We sent you a code via WhatsApp",
+        placeholder:"Enter code",
+        verificar:"Verify",
+        reenviar:"Resend code",
+        tiempo:"Resend in",
+        btnWA: "Open WhatsApp for code"
+    }
+}
+
+// ==========================
+// 🌍 APLICAR TEXTO
+// ==========================
+document.getElementById("titulo").innerText = textos[idioma].titulo;
+document.getElementById("tituloForm").innerText = textos[idioma].titulo;
+document.getElementById("info").innerText = textos[idioma].info;
+document.getElementById("btnManualWA").innerText = textos[idioma].btnWA;
+
+document.getElementById("codigo").placeholder = textos[idioma].placeholder;
+document.getElementById("btnVerificar").innerText = textos[idioma].verificar;
+document.getElementById("btnReenviar").innerText = textos[idioma].reenviar;
+
+// ==========================
+// ⏱ CONTADOR OTP (60s)
+// ==========================
+let tiempo = 60;
+let timer = document.getElementById("timer");
+let btnReenviar = document.getElementById("btnReenviar");
+
+btnReenviar.disabled = true;
+
+let intervalo = setInterval(() => {
+    tiempo--;
+    timer.innerText = textos[idioma].tiempo + " " + tiempo + "s";
+
+    if(tiempo <= 0){
+        clearInterval(intervalo);
+        timer.innerText = "";
+        btnReenviar.disabled = false;
+    }
+}, 1000);
+
+// ==========================
+// 🔁 REENVIAR OTP
+// ==========================
+function reenviar(){
+    window.location.href = "/login-otp";
+}
+
+// ==========================
+// 🌍 CAMBIAR IDIOMA
+// ==========================
+function cambiarIdioma(lang){
+    window.location.href = "/cambiar-idioma/" + lang;
+}
+</script>
+
+</body>
+</html>

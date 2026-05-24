@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title id="titulo">Agendar Cita</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body{ background:url('{{ url_for('static', filename='fondo.jpg') }}') no-repeat center center fixed; background-size:cover; }
+        .card{ border-radius:15px; background: rgba(255, 255, 255, 0.9); color: #333; }
+        h2{ text-shadow:2px 2px 5px black; }
+        .error-msg { background:#ff4d4d; color:white; padding:10px; border-radius:8px; margin-bottom:10px; display:none; text-align:center; }
+    </style>
+</head>
+<body>
+<div class="container mt-5 text-white">
+    <div class="text-center mb-4">
+        <img src="{{ url_for('static', filename='spa.png') }}" width="170">
+        <h2 id="tituloForm">Agendar Cita</h2>
+    </div>
+
+    <div class="card p-4 shadow" style="max-width:500px; margin:auto;">
+        {% if error %}
+        <div class="alert alert-danger small p-2 text-center">{{ error }}</div>
+        {% endif %}
+
+        <div id="errorMsg" class="error-msg"></div>
+
+        <form method="post" onsubmit="return validarFormulario()">
+            <!-- ✅ Se agregaron los IDs necesarios para que el JS los encuentre -->
+            <input name="nombre" id="nombre" class="form-control mb-3" required>
+            <input name="telefono" id="telefono" class="form-control mb-3" required>
+            <input name="correo" id="correo" class="form-control mb-3">
+            <input name="documento" id="documento" class="form-control mb-3">
+            <input name="direccion" id="direccion" class="form-control mb-3">
+
+            <select name="servicio" id="servicio" class="form-control mb-3" required>
+                <option value="" id="optServicio">...</option>
+                {% for s in servicios %}
+                <option value="{{ s }}">{{ s }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="empleado" id="empleado" class="form-control mb-3" required>
+                <option value="" id="optEmpleado">...</option>
+                {% for e in empleados %}
+                <option value="{{ e }}">{{ e }}</option>
+                {% endfor %}
+            </select>
+
+            <input type="date" id="fecha_dia" class="form-control mb-3" required>
+
+            <select name="fecha" id="hora_final" class="form-control mb-3" required>
+                <option value="" id="optHora">...</option>
+            </select>
+
+            <button id="btnAgendar" class="btn btn-success w-100"></button>
+        </form>
+
+        <button onclick="enviarWhatsApp()" class="btn btn-outline-success w-100 mt-3" id="btnWA"></button>
+    </div>
+
+    <div class="text-center mt-3">
+        <a href="/" id="btnVolver" class="btn btn-light"></a>
+    </div>
+</div>
+
+<script>
+const textos = {
+    es: { titulo: "Agendar Cita", nombre: "Nombre completo", telefono: "Teléfono", correo: "Correo electrónico", documento: "Documento", direccion: "Dirección", servicio: "Seleccionar servicio", empleado: "Seleccionar especialista", hora: "Seleccionar hora", agendar: "Agendar", volver: "Volver", whatsapp: "Confirmar por WhatsApp", errorHora: "Debes seleccionar una hora disponible" },
+    en: { titulo: "Book Appointment", nombre: "Full name", telefono: "Phone", correo: "Email", documento: "ID", direccion: "Address", servicio: "Select service", empleado: "Select specialist", hora: "Select time", agendar: "Book", volver: "Back", whatsapp: "Confirm via WhatsApp", errorHora: "You must select an available time" },
+    nl: { titulo: "Afspraak maken", nombre: "Naam", telefono: "Telefoon", correo: "E-mail", documento: "ID", direccion: "Adres", servicio: "Dienst selecteren", empleado: "Medewerker selecteren", hora: "Tijd selecteren", agendar: "Boeken", volver: "Terug", whatsapp: "Bevestigen via WhatsApp" },
+    de: { titulo: "Termin buchen", nombre: "Name", telefono: "Telefon", correo: "E-Mail", documento: "Ausweis", direccion: "Adresse", servicio: "Dienst auswählen", empleado: "Mitarbeiter auswählen", hora: "Zeit wählen", agendar: "Buchen", volver: "Zurück", whatsapp: "Per WhatsApp bestätigen" },
+    zh: { titulo: "预约管理", nombre: "姓名", telefono: "电话", correo: "电子邮件", documento: "身份证", direccion: "地址", servicio: "选择服务", empleado: "选择员工", hora: "选择时间", agendar: "预约", volver: "返回", whatsapp: "通过WhatsApp确认" }
+};
+
+let idioma = localStorage.getItem("lang") || "es";
+const t = textos[idioma] || textos["es"];
+
+// ✅ APLICAR TEXTOS
+document.getElementById("titulo").innerText = t.titulo;
+document.getElementById("tituloForm").innerText = t.titulo;
+document.getElementById("nombre").placeholder = t.nombre;
+document.getElementById("telefono").placeholder = t.telefono;
+document.getElementById("correo").placeholder = t.correo;
+document.getElementById("documento").placeholder = t.documento;
+document.getElementById("direccion").placeholder = t.direccion;
+document.getElementById("optServicio").innerText = t.servicio;
+document.getElementById("optEmpleado").innerText = t.empleado;
+document.getElementById("optHora").innerText = t.hora;
+document.getElementById("btnAgendar").innerText = t.agendar;
+document.getElementById("btnVolver").innerText = t.volver;
+document.getElementById("btnWA").innerText = t.whatsapp;
+
+// ✅ GESTIÓN DE HORARIOS
+const HORAS = ["08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00"];
+const OCUPADOS = {{ horarios_ocupados | tojson }};
+const fechaInput = document.getElementById("fecha_dia");
+fechaInput.min = new Date().toISOString().split("T")[0];
+
+function actualizarHoras(){
+    let fecha = fechaInput.value;
+    let empleado = document.getElementById("empleado").value;
+    let selectHora = document.getElementById("hora_final");
+    selectHora.innerHTML = `<option value="">${t.hora}</option>`;
+
+    if(!fecha || !empleado) return;
+
+    HORAS.forEach(hora => {
+        let fechaCompleta = fecha + " " + hora;
+        if(!OCUPADOS.includes(fechaCompleta)){
+            let option = document.createElement("option");
+            option.value = fechaCompleta;
+            option.textContent = hora;
+            selectHora.appendChild(option);
+        }
+    });
+}
+
+fechaInput.addEventListener("change", actualizarHoras);
+document.getElementById("empleado").addEventListener("change", actualizarHoras);
+
+function validarFormulario(){
+    if(!document.getElementById("hora_final").value){
+        mostrarError(t.errorHora);
+        return false;
+    }
+    return true;
+}
+
+function mostrarError(msg){
+    let box = document.getElementById("errorMsg");
+    box.innerText = msg; box.style.display = "block";
+    setTimeout(() => box.style.display = "none", 3000);
+}
+
+function enviarWhatsApp(){
+    let n = document.getElementById("nombre").value;
+    let s = document.getElementById("servicio").value;
+    let e = document.getElementById("empleado").value;
+    let f = document.getElementById("hora_final").value;
+    if(!n || !s || !e || !f){ mostrarError(t.errorHora); return; }
+    let msg = `*CONFIRMACIÓN - SIRENA*\n*Cliente:* ${n}\n*Servicio:* ${s}\n*Especialista:* ${e}\n*Fecha:* ${f}`;
+    window.open(`https://wa.me/{{ numero_whatsapp }}?text=${encodeURIComponent(msg)}`, "_blank");
+}
+</script>
+</body>
+</html>

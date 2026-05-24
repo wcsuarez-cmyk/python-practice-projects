@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin SIRENA Pro</title>
+
+    <!-- ✅ Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- ✅ Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        body { background:#f4f4f4; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        header { background:#111; color:white; padding:15px; display:flex; justify-content:space-between; align-items:center; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .section { background:white; margin:20px; padding:20px; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+
+        .dash-card {
+            border-radius:15px;
+            color:white;
+            padding:20px;
+            text-align:center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            background: rgba(33, 37, 41, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s;
+        }
+        .dash-card:hover { transform: translateY(-5px); }
+
+        .product-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:20px; }
+        .card-product { background:white; border-radius:12px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,0.1); border: 1px solid #ddd; }
+        .card-product img { width:100%; height:160px; object-fit:cover; }
+        .card-product .info { padding:15px; }
+
+        table { width:100%; margin-top: 10px; background: white; border-radius: 8px; overflow: hidden; }
+        th { background:#333; color:white; padding:12px; text-align:center; font-weight: 500; }
+        td { padding:10px; border:1px solid #eee; text-align:center; vertical-align: middle; }
+        .badge-realizado { background-color: #28a745; color: white; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; }
+        .badge-pendiente { background-color: #ffc107; color: #000; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; }
+        .sidebar-title { border-left: 5px solid #ffc107; padding-left: 10px; font-weight: bold; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="p-2 bg-dark text-end">
+    <small class="text-white me-2" data-value="select_lang">Idioma del Panel:</small>
+    <select onchange="cambiarIdioma(this.value)" class="form-select-sm">
+        <option value="es">Español</option>
+        <option value="en">English</option>
+        <option value="nl">Nederlands</option>
+        <option value="de">Deutsch</option>
+        <option value="zh">中文</option>
+    </select>
+</div>
+
+
+<header>
+    <h3><i class="bi bi-shield-lock-fill"></i> Panel Administrativo SIRENA</h3>
+    <div>
+        <button class="btn btn-outline-light btn-sm" onclick="location.reload()"><i class="bi bi-arrow-clockwise"></i></button>
+        <a href="/logout" class="btn btn-danger btn-sm ms-2" id="logout_btn">Cerrar Sesión</a>
+    </div>
+</header>
+<div class="section">
+    <h3 class="sidebar-title" data-value="clientes_title">👤 Clientes</h3>
+
+    <form action="/add_cliente" method="POST" class="row g-2">
+        <div class="col-md-5"><input name="nombre" placeholder="Nombre" required class="form-control"></div>
+        <div class="col-md-5"><input name="telefono" placeholder="Teléfono" required class="form-control"></div>
+        <div class="col-md-2"><button class="btn btn-success w-100">Agregar</button></div>
+    </form>
+
+    <table>
+    <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Teléfono</th>
+        <th>Acción</th>
+    </tr>
+
+    {% for c in clientes %}
+    <tr>
+        <td>{{ c.id }}</td>
+        <td>{{ c.nombre }}</td>
+        <td>{{ c.telefono }}</td>
+        <td>
+            <form action="/delete_cliente" method="POST"
+                  onsubmit="return confirm('¿Eliminar cliente?')">
+                <input type="hidden" name="id" value="{{ c.id }}">
+                <button class="btn btn-sm btn-danger">
+                    Eliminar
+                </button>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
+
+<div class="section">
+    <h3 class="sidebar-title">👩‍💼 Empleados</h3>
+
+    <form action="/add_employee" method="POST" class="row g-2">
+        <div class="col-md-4">
+            <input name="nombre" placeholder="Nombre" required class="form-control">
+        </div>
+        <div class="col-md-4">
+            <input name="puesto" placeholder="Puesto" required class="form-control">
+        </div>
+        <div class="col-md-2">
+            <input name="porcentaje" placeholder="% Comisión" required class="form-control">
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100">Agregar</button>
+        </div>
+    </form>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Puesto</th>
+            <th>% Comisión</th>
+            <th>💰 Ganancia por servicio</th>
+            <th>Acción</th>
+        </tr>
+
+        {% for e in empleados %}
+        <tr>
+            <td>{{ e.id }}</td>
+            <td>{{ e.nombre }}</td>
+            <td>{{ e.puesto }}</td>
+            <td>{{ e.porcentaje }}</td>
+
+
+            <td class="text-muted">
+                {{ "Se calcula por servicio vendido" }}
+            </td>
+
+            <!-- ACCIÓN -->
+            <td>
+                <form action="/delete_employee" method="POST"
+                      onsubmit="return confirm('¿Eliminar empleado?')">
+                    <input type="hidden" name="id" value="{{ e.id }}">
+                    <button class="btn btn-sm btn-danger">
+                        Eliminar
+                    </button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+<div class="section">
+    <h3 class="sidebar-title" data-value="title_servicios">💄 Gestión de Servicios</h3>
+
+    <form action="/add_service" method="POST" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input name="nombre" placeholder="Nombre del Servicio" required class="form-control">
+        </div>
+        <div class="col-md-2">
+            <input name="precio" type="number" step="0.01" placeholder="Precio Afl" required class="form-control">
+        </div>
+        <div class="col-md-3">
+            <input name="descripcion" placeholder="Breve descripción" class="form-control">
+        </div>
+        <!-- ✅ Campo 1: Lo que gana el trabajador -->
+        <div class="col-md-1">
+            <input name="porcentaje_empleado" type="number" placeholder="Com %" class="form-control" value="0" title="Comisión Empleado">
+        </div>
+        <!-- ✅ Campo 2: La rebaja para el cliente -->
+        <div class="col-md-1">
+            <input name="porcentaje_descuento" type="number" placeholder="Desc %" class="form-control" value="0" title="Descuento Cliente">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-warning w-100 fw-bold">AGREGAR</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Servicio</th>
+                    <th>Precio</th>
+                    <th>Com %</th> <!-- Nueva columna visual -->
+                    <th>Desc %</th> <!-- Nueva columna visual -->
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in servicios %}
+                <tr>
+                    <td>{{ s.id }}</td>
+                    <td><strong>{{ s.nombre }}</strong></td>
+                    <td>Afl {{ s.precio }}</td>
+                    <!-- ✅ Mostramos ambos valores en la tabla -->
+                    <td><span class="badge bg-secondary">{{ s.porcentaje_empleado }}%</span></td>
+                    <td><span class="badge bg-info text-dark">{{ s.porcentaje_descuento }}%</span></td>
+                    <td>
+                        <form action="/delete_service" method="POST" onsubmit="return confirm('¿Eliminar este servicio?')">
+                            <input type="hidden" name="id" value="{{ s.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===================== DASHBOARD CONTABLE ===================== -->
+<div class="row m-3 g-3">
+    <div class="col-md-3">
+        <div class="dash-card">
+            <h6 class="text-uppercase small opacity-75">Utilidad Neta (Mes)</h6>
+            <h3 class="text-success">Afl {{ resumen.utilidad_neta }}</h3>
+            <small class="text-white-50">USD ${{ resumen.utilidad_usd }}</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dash-card">
+            <h6 class="text-uppercase small opacity-75">Margen Real</h6>
+            <h3 class="text-info">Afl {{ resumen.margen_real }}</h3>
+            <small class="text-white-50">Post-Costo Proveedor</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dash-card">
+            <h6 class="text-uppercase small opacity-75">Ingresos Brutos</h6>
+            <h3>Afl {{ resumen.ingresos_brutos }}</h3>
+            <small class="text-white-50">Ventas totales</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dash-card" style="background: rgba(13, 110, 253, 0.9);">
+            <h6 class="text-uppercase small opacity-75"><i class="bi bi-whatsapp"></i> Cierres de Caja</h6>
+            <div class="d-flex justify-content-center gap-2 mt-2">
+                <a href="/whatsapp_reporte?periodo=dia" class="btn btn-sm btn-light fw-bold">DÍA</a>
+                <a href="/whatsapp_reporte?periodo=mes" class="btn btn-sm btn-light fw-bold">MES</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <h3 class="sidebar-title">📅 Agenda y Control de Citas</h3>
+
+    <!-- AGREGAR CITA (ADMINISTRADOR REGISTRA AL QUE ENTRA POR LA PUERTA) -->
+    <form action="/add_cita_manual" method="POST" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <!-- Usamos un 'datalist' para que el admin pueda elegir un cliente existente
+                 o escribir el nombre de uno nuevo que acaba de entrar -->
+            <input name="cliente_nombre" list="listaClientes" class="form-control" placeholder="Nombre del Cliente" required>
+            <datalist id="listaClientes">
+                {% for c in clientes %}
+                    <option value="{{c.nombre}}">
+                {% endfor %}
+            </datalist>
+        </div>
+        <div class="col-md-3">
+            <select name="servicio" class="form-control" required>
+                <option value="">Seleccionar Servicio</option>
+                {% for s in servicios %}
+                    <option value="{{s.nombre}}">{{s.nombre}}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="datetime-local" name="fecha" class="form-control" required>
+        </div>
+        <div class="col-md-2">
+            <select name="empleado" class="form-control" required>
+                <option value="">Seleccionar Empleado</option>
+                {% for e in empleados %}
+                    <option value="{{e.nombre}}">{{e.nombre}}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button class="btn btn-success w-100" title="Añadir a la agenda">+</button>
+        </div>
+    </form>
+
+    <!-- TABLA DE CITAS (AQUÍ APARECEN LAS WEB Y LAS MANUALES) -->
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Cliente</th>
+                    <th>Servicio</th>
+                    <th>Fecha / Hora</th>
+                    <th>Empleado</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in citas %}
+                <tr>
+                    <!-- ID de la cita: Crucial para que el botón 'X' funcione -->
+                    <td>{{ c.id }}</td>
+                    <td>{{ c.cliente_nombre }}</td>
+                    <td>{{ c.servicio }}</td>
+                    <td>{{ c.fecha }}</td>
+                    <td>{{ c.empleado }}</td>
+                    <td>
+                        <span class="{{ 'badge-realizado' if c.estado == 'Realizado' else 'badge-pendiente' }}">
+                            {{ c.estado }}
+                        </span>
+                    </td>
+                    <td class="d-flex gap-1">
+                        <!-- BOTÓN COBRAR (Finalizar) -->
+                        {% if c.estado != 'Realizado' %}
+                        <form action="/finalizar_cita" method="POST">
+                            <input type="hidden" name="id" value="{{ c.id }}">
+                            <button class="btn btn-sm btn-success">Cobrar</button>
+                        </form>
+                        {% endif %}
+
+                        <!-- BOTÓN ELIMINAR (Libera el horario físicamente del Excel) -->
+                        <form action="/delete_cita" method="POST" onsubmit="return confirm('¿Eliminar cita y liberar horario?')">
+                            <input type="hidden" name="id" value="{{ c.id }}">
+                            <button class="btn btn-sm btn-danger">X</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===================== COMPRAS A PROVEEDORES ===================== -->
+<div class="section">
+    <h3 class="sidebar-title">🚚 Registro de Compras</h3>
+
+    <!-- FORMULARIO -->
+    <form action="/registrar_compra" method="POST" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input name="empresa" placeholder="Empresa/Proveedor" required class="form-control">
+        </div>
+
+        <div class="col-md-3">
+            <input name="producto" placeholder="Producto" required class="form-control">
+        </div>
+
+        <div class="col-md-2">
+            <input name="cantidad" type="number" placeholder="Cant." required class="form-control">
+        </div>
+
+        <div class="col-md-2">
+            <input name="costo" type="number" step="0.01" placeholder="Costo Unitario" required class="form-control">
+        </div>
+
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100">Registrar</button>
+        </div>
+    </form>
+
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Empresa</th>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Costo Unitario</th>
+                    <th>Total</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in proveedores %}
+                <tr>
+                    <td>{{ p.id }}</td>
+                    <td>{{ p.nombre_empresa }}</td>
+                    <td>{{ p.producto }}</td>
+                    <td>{{ p.cantidad }}</td>
+                    <td>Afl {{ p.costo_unitario }}</td>
+                    <td class="text-danger fw-bold">
+                        Afl {{ p.cantidad * p.costo_unitario }}
+                    </td>
+                    <td>
+                        <form action="/delete_proveedor" method="POST" onsubmit="return confirm('¿Eliminar registro?')">
+                            <input type="hidden" name="id" value="{{ p.id }}">
+                            <button class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===================== GESTIÓN DE PRODUCTOS ===================== -->
+<div class="section">
+    <h3 class="sidebar-title" data-value="title_inventario">📦 Inventario de Productos</h3>
+    <form action="/add_product" method="POST" enctype="multipart/form-data" class="row g-2">
+        <div class="col-md-3"><input name="nombre" placeholder="Nombre Producto" required class="form-control"></div>
+        <div class="col-md-2"><input name="cantidad" type="number" placeholder="Stock" required class="form-control"></div>
+        <div class="col-md-2"><input name="precio" type="number" step="0.01" placeholder="Precio Afl" required class="form-control"></div>
+        <div class="col-md-2">
+            <select name="categoria" class="form-select">
+                {% for cat in categorias %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3"><input type="file" name="imagen" class="form-control"></div>
+        <div class="col-md-9"><input name="descripcion" placeholder="Descripción" class="form-control"></div>
+        <div class="col-md-3"><button class="btn btn-success w-100 fw-bold" data-value="btn_agregar">AGREGAR</button></div>
+    </form>
+    <hr>
+    <div class="product-grid">
+        {% for p in productos %}
+        <div class="card-product">
+            {% if p.imagen and p.imagen|string != 'nan' and p.imagen|string != '' %}
+                <img src="{{ url_for('static', filename='uploads/' + p.imagen|string) }}">
+            {% else %}
+                <img src="https://via.placeholder.com/300x200?text=Sin+Imagen">
+            {% endif %}
+            <div class="info">
+                <h5>{{p.producto}}</h5>
+                <p class="text-muted small">{{p.descripcion}}</p>
+                <div class="d-flex justify-content-between">
+                    <span class="text-success fw-bold">Afl {{p.precio}}</span>
+                    <span class="badge bg-secondary">Stock: {{p.cantidad}}</span>
+                </div>
+                <form action="/delete_product" method="POST">
+                    <input type="hidden" name="id" value="{{p.id}}">
+                    <button class="btn btn-sm btn-outline-danger w-100 mt-2" data-value="btn_eliminar">Eliminar</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+<div class="container mt-4">
+
+  <!-- 🔷 TÍTULO -->
+  <h3 class="mb-3">Gestión de Categorías</h3>
+
+  <div class="row">
+
+    <!-- 🔹 FORMULARIO -->
+    <div class="col-md-4">
+      <div class="card p-3 shadow-sm">
+        <h5>Agregar nueva categoría</h5>
+
+        <form action="/add_categoria" method="POST">
+          <div class="mb-2">
+            <input type="text"
+                   name="nombre"
+                   class="form-control"
+                   placeholder="Ej: belleza, uñas..."
+                   required>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100">
+            Agregar
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 🔹 LISTA + ELIMINAR -->
+    <div class="col-md-8">
+      <div class="card p-3 shadow-sm">
+        <h5>Categorías registradas</h5>
+
+        {% if categorias %}
+          <div>
+            {% for cat in categorias %}
+              <form action="/delete_categoria" method="POST" style="display:inline;">
+                <input type="hidden" name="nombre" value="{{ cat }}">
+                <button class="btn btn-sm btn-outline-danger m-1">
+                  {{ cat }} ❌
+                </button>
+              </form>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted">No hay categorías aún</p>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===================== GESTIÓN DE VENTAS ===================== -->
+
+<div class="section">
+    <h3 class="sidebar-title" data-value="title_ventas">💰 Historial de Ventas</h3>
+    <form action="/add_venta_manual" method="POST" class="row g-2 mb-3">
+        <div class="col-md-4"><input name="producto" placeholder="Producto/Servicio" class="form-control" required></div>
+        <div class="col-md-2"><input name="cantidad" type="number" placeholder="Cant." class="form-control" required></div>
+        <div class="col-md-3"><input name="total" type="number" step="0.01" placeholder="Total Afl" class="form-control" required></div>
+        <div class="col-md-3"><button class="btn btn-success w-100" data-value="btn_registrar_venta">Registrar Venta</button></div>
+    </form>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th> <!-- Añadido para control -->
+                    <th data-value="th_producto">Producto/Servicio</th>
+                    <th data-value="th_cantidad">Cant.</th>
+                    <th data-value="th_total">Total</th>
+                    <th data-value="th_fecha">Fecha</th>
+                    <th data-value="th_accion">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in ventas %}
+                <tr>
+                    <td><small class="text-muted">{{ v.id }}</small></td>
+                    <td>{{ v.producto }}</td>
+                    <td>{{ v.cantidad }}</td>
+                    <td class="text-success fw-bold">Afl {{ v.total }}</td>
+                    <td><small>{{ v.fecha }}</small></td>
+                    <td>
+                        <form action="/delete_venta" method="POST" onsubmit="return confirm('¿Eliminar registro?')">
+                            <input type="hidden" name="id" value="{{ v.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===================== GESTIÓN DE GASTOS Y NÓMINA ===================== -->
+<div class="section">
+    <h3 class="sidebar-title" data-value="title_gastos">💸 Control de Gastos y Nómina</h3>
+    <form action="/add_gasto_manual" method="POST" class="row g-2 mb-3">
+        <div class="col-md-4"><input name="descripcion" placeholder="Descripción del gasto" class="form-control" required></div>
+        <div class="col-md-3"><input name="monto" type="number" step="0.01" placeholder="Monto Afl" class="form-control" required></div>
+        <div class="col-md-3">
+            <select name="categoria" class="form-select">
+                <option value="Insumos">Insumos</option>
+                <option value="Servicios">Servicios Públicos</option>
+                <option value="Alquiler">Alquiler</option>
+                <option value="Nómina">Nómina</option>
+                <option value="Otros">Otros</option>
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-danger w-100" data-value="btn_agregar_gasto">Añadir Gasto</button></div>
+    </form>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th> <!-- Añadido para control -->
+                    <th data-value="th_descripcion">Descripción</th>
+                    <th data-value="th_monto">Monto</th>
+                    <th data-value="th_categoria">Categoría</th>
+                    <th data-value="th_fecha">Fecha</th>
+                    <th data-value="th_accion">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in gastos %}
+                <tr>
+                    <td><small class="text-muted">{{ g.id }}</small></td>
+                    <td>{{ g.descripcion }}</td>
+                    <td class="text-danger">Afl {{ g.monto }}</td>
+                    <td><span class="badge bg-secondary">{{ g.categoria }}</span></td>
+                    <td><small>{{ g.fecha }}</small></td>
+                    <td>
+                        <form action="/delete_gasto" method="POST" onsubmit="return confirm('¿Eliminar este gasto?')">
+                            <input type="hidden" name="id" value="{{ g.id }}">
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===================== PERSONALIZACIÓN (COLUMNAS DINÁMICAS) ===================== -->
+<div class="section bg-dark text-white">
+    <h3 class="text-warning">
+        <i class="bi bi-gear-fill"></i> Panel de Configuración Pro
+    </h3>
+
+    <p class="small text-white-50">
+        Crea o elimina columnas en cualquier tabla sin tocar el código.
+    </p>
+
+    <!-- ===================== CREAR COLUMNA ===================== -->
+    <h6 class="mt-3 text-success">➕ Crear columna</h6>
+    <form action="/admin_add_column" method="POST" class="row g-2 mb-3">
+        <div class="col-md-5">
+            <select name="tabla" class="form-select bg-secondary text-white border-0">
+                <option value="proveedores.xlsx">Proveedores</option>
+                <option value="productos.xlsx">Productos</option>
+                <option value="empleados.xlsx">Empleados</option>
+                <option value="ventas.xlsx">Ventas</option>
+                <option value="gastos.xlsx">Gastos</option>
+                <option value="citas.xlsx">Citas</option>
+                <option value="clientes.xlsx">Clientes</option>
+            </select>
+        </div>
+
+        <div class="col-md-5">
+            <input name="columna" placeholder="Nombre nueva columna" required class="form-control">
+        </div>
+
+        <div class="col-md-2">
+            <button class="btn btn-warning w-100 fw-bold">CREAR</button>
+        </div>
+    </form>
+
+    <!-- ===================== ELIMINAR COLUMNA ===================== -->
+    <h6 class="mt-3 text-danger">🗑️ Eliminar columna</h6>
+    <form action="/admin_delete_column" method="POST" class="row g-2">
+        <div class="col-md-5">
+            <input name="columna" placeholder="Nombre columna a eliminar" required class="form-control">
+        </div>
+
+        <div class="col-md-5">
+            <select name="tabla" class="form-select bg-secondary text-white border-0">
+                <option value="proveedores.xlsx">Proveedores</option>
+                <option value="productos.xlsx">Productos</option>
+                <option value="empleados.xlsx">Empleados</option>
+                <option value="ventas.xlsx">Ventas</option>
+                <option value="gastos.xlsx">Gastos</option>
+                <option value="citas.xlsx">Citas</option>
+                <option value="clientes.xlsx">Clientes</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <button class="btn btn-danger w-100 fw-bold">ELIMINAR</button>
+        </div>
+    </form>
+</div>
+
+<!-- ✅ JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const textosSirena = {
+    es: {
+        agenda: "📅 Agenda y Control de Citas",
+        th_cliente: "Cliente",
+        th_servicio: "Servicio",
+        th_fecha: "Fecha",
+        th_empleado: "Empleado",
+        th_estado: "Estado",
+        th_accion: "Acción",
+        btn_cobrar: "COBRAR",
+        config_pro: "Configuración Pro",
+        select_lang: "Idioma del Panel:",
+        add_col_title: "Personalizar Tablas:"
+    },
+    en: {
+        agenda: "📅 Appointment Control",
+        th_cliente: "Client",
+        th_servicio: "Service",
+        th_fecha: "Date",
+        th_empleado: "Staff",
+        th_estado: "Status",
+        th_accion: "Action",
+        btn_cobrar: "CHARGE",
+        config_pro: "Pro Configuration",
+        select_lang: "Panel Language:",
+        add_col_title: "Customize Tables:"
+    },
+    nl: {
+        agenda: "📅 Afsprakenbeheer",
+        th_cliente: "Klant",
+        th_servicio: "Dienst",
+        th_fecha: "Datum",
+        th_empleado: "Medewerker",
+        th_estado: "Status",
+        th_accion: "Actie",
+        btn_cobrar: "BETALEN",
+        config_pro: "Pro Configuratie",
+        select_lang: "Paneel Taal:",
+        add_col_title: "Tabellen Aanpassen:"
+    },
+    de: {
+        agenda: "📅 Terminverwaltung",
+        th_cliente: "Kunde",
+        th_servicio: "Dienst",
+        th_fecha: "Datum",
+        th_empleado: "Mitarbeiter",
+        th_estado: "Status",
+        th_accion: "Aktion",
+        btn_cobrar: "KASSIEREN",
+        config_pro: "Pro Konfiguration",
+        select_lang: "Panel Sprache:",
+        add_col_title: "Tabellen Anpassen:"
+    },
+    zh: {
+        agenda: "📅 预约与结账控制",
+        th_cliente: "客户",
+        th_servicio: "服务",
+        th_fecha: "日期",
+        th_empleado: "员工",
+        th_estado: "状态",
+        th_accion: "操作",
+        btn_cobrar: "结账",
+        config_pro: "专业设置",
+        select_lang: "面板语言:",
+        add_col_title: "自定义表格:"
+    }
+};
+
+function cambiarIdioma(lang) {
+    const t = textosSirena[lang];
+    if (!t) return;
+
+    // guarda idioma
+    localStorage.setItem("lang", lang);
+
+    // traduce elementos con data-value
+    document.querySelectorAll('[data-value]').forEach(el => {
+        const key = el.getAttribute('data-value');
+        if (t[key]) el.innerText = t[key];
+    });
+
+    // traduce placeholders si los agregas luego
+    document.querySelectorAll('input[placeholder]').forEach(input => {
+        // opcional
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const langGuardado = localStorage.getItem("lang") || "es";
+
+    const selector = document.querySelector('select[onchange="cambiarIdioma(this.value)"]');
+    if (selector) selector.value = langGuardado;
+
+    cambiarIdioma(langGuardado);
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title id="titulo">Login</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+    background:#111;
+}
+
+.card{
+    border-radius:15px;
+    background: #222; /* Un poco más claro que el fondo */
+}
+</style>
+
+</head>
+
+<body class="text-white">
+
+<div class="container mt-5">
+
+    <!-- 🌍 BOTONES IDIOMA -->
+    <div class="text-end mb-3">
+        <button onclick="cambiarIdioma('es')" class="btn btn-light btn-sm">ES</button>
+        <button onclick="cambiarIdioma('en')" class="btn btn-light btn-sm">EN</button>
+    </div>
+
+    <div class="card p-4" style="max-width:400px; margin:auto;">
+
+        <h3 class="text-center mb-4" id="tituloForm">Ingresar</h3>
+
+        <!-- 🔥 BLOQUE DE ALERTAS (Para errores de expiración o login) -->
+        {% if error %}
+        <div class="alert alert-danger small p-2 text-center">{{ error }}</div>
+        {% endif %}
+
+        <form method="post">
+
+            <input name="telefono" id="contacto"
+                   class="form-control mb-3"
+                   type="text"
+                   required>
+
+            <button id="btnEnviar" class="btn btn-success w-100"></button>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+// ==========================
+// 🌍 USAR IDIOMA DE FLASK
+// ==========================
+// Si {{ lang }} viene vacío, usamos 'es' por defecto
+let idioma = "{{ lang }}" || localStorage.getItem("lang") || "es";
+localStorage.setItem("lang", idioma);
+
+// ==========================
+// 🌍 TRADUCCIONES
+// ==========================
+const textos = {
+    es: {
+        titulo: "Ingresar",
+        placeholder: "Teléfono (ej: +57...)",
+        boton: "Enviar código"
+    },
+    en: {
+        titulo: "Login",
+        placeholder: "Phone (e.g., +57...)",
+        boton: "Send code"
+    }
+}
+
+// ==========================
+// 🌍 APLICAR TEXTO
+// ==========================
+document.getElementById("titulo").innerText = textos[idioma].titulo;
+document.getElementById("tituloForm").innerText = textos[idioma].titulo;
+
+document.getElementById("contacto").placeholder = textos[idioma].placeholder;
+document.getElementById("btnEnviar").innerText = textos[idioma].boton;
+
+// ==========================
+// 🌍 CAMBIAR IDIOMA
+// ==========================
+function cambiarIdioma(lang){
+    window.location.href = "/cambiar-idioma/" + lang;
+}
+</script>
+
+</body>
+</html>
